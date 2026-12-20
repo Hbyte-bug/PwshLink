@@ -1,0 +1,15 @@
+# Build intermediates (the checked-in build/pwshclink.exe is intentional)
+*.o
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+.vs/
+.vscode/
+
+# Temporary test output
+tests/*.bin
+tests/*.log
+tests/conpty_smoke.exe
+tests/conpty-history.txt
