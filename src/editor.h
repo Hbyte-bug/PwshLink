@@ -32,6 +32,7 @@ private:
     void restore();
     void enableVt();
     void writeText(const std::wstring& text, WORD attr = 7);
+    void writeRaw(const std::wstring& text);
     COORD drawPrompt(const std::wstring& cwd, bool continuation);
     void render();
     void refreshSuggestion();
@@ -60,6 +61,7 @@ private:
     bool autosuggest_ = true;
     bool color_ = true;
     bool raw_ = false;
+    bool vtEnabled_ = false;
     History& history_;
     std::vector<std::wstring> commands_;
     std::wstring currentCwd_;

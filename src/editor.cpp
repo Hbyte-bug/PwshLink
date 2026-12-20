@@ -37,8 +37,14 @@ void Editor::restore() {
 
 void Editor::enableVt() {
     if (!oldOutMode_ && GetConsoleMode(hOut_, &oldOutMode_)) {
-        SetConsoleMode(hOut_, oldOutMode_ | 0x0004);
+        if (SetConsoleMode(hOut_, oldOutMode_ | 0x0004)) vtEnabled_ = true;
     }
+}
+
+void Editor::writeRaw(const std::wstring& text) {
+    if (text.empty()) return;
+    DWORD written = 0;
+    WriteConsoleW(hOut_, text.data(), (DWORD)text.size(), &written, nullptr);
 }
 
 void Editor::writeText(const std::wstring& text, WORD attr) {
@@ -110,8 +116,14 @@ void Editor::render() {
     FillConsoleOutputAttribute(hOut_, ATTR_DEFAULT, cells, start, &written);
     SetConsoleCursorPosition(hOut_, start);
     for (const auto& segment : highlightSyntax(line_, color_)) {
-        writeText(segment.text, segment.attr);
+        if (color_ && vtEnabled_ && segment.ansi) {
+            writeRaw(segment.ansi);
+            writeRaw(segment.text);
+        } else {
+            writeText(segment.text, segment.attr);
+        }
     }
+    if (color_ && vtEnabled_) writeRaw(L"\x1b[0m");
     if (!suggestion_.empty()) writeText(suggestion_, FOREGROUND_INTENSITY);
     int w = displayWidth(line_.substr(0, cursor_));
     int col = start.X + w;
