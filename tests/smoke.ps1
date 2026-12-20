@@ -2,6 +2,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $exe = Join-Path $root 'build\pwshclink.exe'
 if (-not (Test-Path -LiteralPath $exe)) { throw "Build first: $exe" }
+$gui = Join-Path $root 'build\pwshclink-color.exe'
+if (-not (Test-Path -LiteralPath $gui)) { throw "Build first: $gui" }
 Push-Location -LiteralPath $root
 try {
 

@@ -9,7 +9,7 @@
 static const WORD ATTR_DEFAULT = FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_BLUE;
 
 Editor::Editor(std::vector<std::wstring> commands, History& history)
-    : history_(history), commands_(std::move(commands)) {
+    : history_(history), colors_(preset1()), commands_(std::move(commands)) {
     hIn_ = GetStdHandle(STD_INPUT_HANDLE);
     hOut_ = GetStdHandle(STD_OUTPUT_HANDLE);
 }
@@ -47,6 +47,17 @@ void Editor::writeRaw(const std::wstring& text) {
     WriteConsoleW(hOut_, text.data(), (DWORD)text.size(), &written, nullptr);
 }
 
+void Editor::writeColored(const std::wstring& text, const Color& color, WORD fallbackAttr) {
+    if (text.empty()) return;
+    if (color_ && vtEnabled_) {
+        writeRaw(ansiColor(color));
+        writeRaw(text);
+        writeRaw(L"\x1b[0m");
+    } else {
+        writeText(text, fallbackAttr);
+    }
+}
+
 void Editor::writeText(const std::wstring& text, WORD attr) {
     if (text.empty()) return;
     if (color_) SetConsoleTextAttribute(hOut_, attr);
@@ -59,12 +70,12 @@ COORD Editor::drawPrompt(const std::wstring& cwd, bool continuation) {
     CONSOLE_SCREEN_BUFFER_INFO csbi{};
     GetConsoleScreenBufferInfo(hOut_, &csbi);
     if (continuation) {
-        writeText(L">> ", ATTR_DEFAULT | FOREGROUND_INTENSITY);
+        writeColored(L">> ", colors_.promptSymbol, ATTR_DEFAULT | FOREGROUND_INTENSITY);
         promptWidth_ = displayWidth(L">> ");
     } else {
-        writeText(L"PS ", FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY);
-        writeText(cwd, FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_INTENSITY);
-        writeText(L"> ", ATTR_DEFAULT | FOREGROUND_INTENSITY);
+        writeColored(L"PS ", colors_.promptPs, FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY);
+        writeColored(cwd, colors_.promptPath, FOREGROUND_RED | FOREGROUND_GREEN | FOREGROUND_INTENSITY);
+        writeColored(L"> ", colors_.promptSymbol, ATTR_DEFAULT | FOREGROUND_INTENSITY);
         promptWidth_ = displayWidth(L"PS ") + displayWidth(cwd) + displayWidth(L"> ");
     }
     GetConsoleScreenBufferInfo(hOut_, &csbi);
@@ -115,8 +126,8 @@ void Editor::render() {
     FillConsoleOutputCharacterW(hOut_, L' ', cells, start, &written);
     FillConsoleOutputAttribute(hOut_, ATTR_DEFAULT, cells, start, &written);
     SetConsoleCursorPosition(hOut_, start);
-    for (const auto& segment : highlightSyntax(line_, color_)) {
-        if (color_ && vtEnabled_ && segment.ansi) {
+    for (const auto& segment : highlightSyntax(line_, colors_, color_)) {
+        if (color_ && vtEnabled_ && !segment.ansi.empty()) {
             writeRaw(segment.ansi);
             writeRaw(segment.text);
         } else {
@@ -124,7 +135,7 @@ void Editor::render() {
         }
     }
     if (color_ && vtEnabled_) writeRaw(L"\x1b[0m");
-    if (!suggestion_.empty()) writeText(suggestion_, FOREGROUND_INTENSITY);
+    if (!suggestion_.empty()) writeColored(suggestion_, colors_.suggestion, FOREGROUND_INTENSITY);
     int w = displayWidth(line_.substr(0, cursor_));
     int col = start.X + w;
     int row = start.Y + col / width;
@@ -242,8 +253,8 @@ void Editor::reverseSearch() {
     while (true) {
         clearCurrentLine();
         std::wstring label = L"(reverse-i-search)`" + query + L"': ";
-        writeText(label, FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY);
-        writeText(line_, ATTR_DEFAULT | FOREGROUND_INTENSITY);
+        writeColored(label, colors_.promptPs, FOREGROUND_GREEN | FOREGROUND_BLUE | FOREGROUND_INTENSITY);
+        writeColored(line_, colors_.input, ATTR_DEFAULT | FOREGROUND_INTENSITY);
         Key k;
         if (!readKey(k)) return;
         if (k.vk == VK_RETURN) return;

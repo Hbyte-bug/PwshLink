@@ -2,6 +2,7 @@
 #include "shell.h"
 #include "util.h"
 #include "completion.h"
+#include "colors.h"
 #include <windows.h>
 #include <iostream>
 #include <string>
@@ -66,6 +67,7 @@ static void printHelp() {
     writeLine(L"  --complete <prefix>      Print completion candidates and exit");
     writeLine(L"  --list-commands          Print all loaded command names and exit");
     writeLine(L"  --history <file>         Use a specific history file");
+    writeLine(L"  --colors <file>          Use a specific color scheme file");
     writeLine(L"  --shell <pwsh|powershell|path>  Select the PowerShell executable");
     writeLine(L"  --server <file>          Use a specific pwshclink-server.ps1");
     writeLine(L"  --max-history <n>        Number of history entries (default 5000)");
@@ -139,10 +141,11 @@ static bool readPlainLine(std::wstring& out) {
 }
 
 static int runInteractive(PowerShellHost& host, History& history, const std::vector<std::wstring>& commands,
-                          bool autosuggest, bool color) {
+                          bool autosuggest, bool color, const ColorScheme& colors) {
     Editor editor(commands, history);
     editor.setAutosuggest(autosuggest);
     editor.setColor(color);
+    editor.setColors(colors);
     writeLine(L"PwshClink " + std::wstring(kVersion) + L" - clink-style editing for PowerShell");
     writeLine(L"History: " + history.path());
     writeLine(L"Type :help for built-in commands; Shift+Enter for a new line.");
@@ -211,6 +214,7 @@ static int runInteractive(PowerShellHost& host, History& history, const std::vec
 int wmain(int argc, wchar_t** argv) {
     std::wstring execCode;
     std::wstring historyArg;
+    std::wstring colorsArg;
     std::wstring shellArg;
     std::wstring serverArg;
     std::wstring completeArg;
@@ -232,6 +236,7 @@ int wmain(int argc, wchar_t** argv) {
         if (a == L"--no-color") { color = false; continue; }
         if (a == L"--exec" && i + 1 < argc) { execCode = argv[++i]; haveExec = true; continue; }
         if (a == L"--history" && i + 1 < argc) { historyArg = argv[++i]; continue; }
+        if (a == L"--colors" && i + 1 < argc) { colorsArg = argv[++i]; continue; }
         if (a == L"--shell" && i + 1 < argc) { shellArg = argv[++i]; continue; }
         if (a == L"--server" && i + 1 < argc) { serverArg = argv[++i]; continue; }
         if (a == L"--complete" && i + 1 < argc) { completeArg = argv[++i]; haveComplete = true; continue; }
@@ -303,7 +308,10 @@ int wmain(int argc, wchar_t** argv) {
     } else {
         History history(historyPath, maxHistory);
         history.load();
-        result = runInteractive(host, history, commands, autosuggest, color);
+        std::wstring colorPath = colorsArg.empty() ? defaultColorSchemePath() : colorsArg;
+        ColorScheme colors;
+        loadColorScheme(colorPath, colors);
+        result = runInteractive(host, history, commands, autosuggest, color, colors);
     }
     host.stop();
     return result;

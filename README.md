@@ -17,6 +17,7 @@ Clink 通过注入 `cmd.exe` 并替换输入行来提供 Readline 体验；PwshC
 - **多行输入**：`Shift+Enter` 继续下一行，`Enter` 执行
 - **彩色提示符**：`PS <cwd>>`
 - **输入语法着色**：命令亮蓝、参数/字符串内容橙色、引号粉色、`-...` 开关紫色、变量青色、运算符黄色、注释灰色、数字红色；支持 VT 时使用 24-bit 真彩色，否则回退到 16 色亮色；`--no-color` 可关闭
+- **色彩配置 GUI**：`pwshclink-color.exe` 用 Dear ImGui + Direct3D 11 提供取色器、Preset 1 / Custom、实时预览和保存
 - **内建元命令**：`:help`、`:history`、`:commands`、`:clear`、`:clear-history`、`:exit`
 - **非交互模式**：`--exec`、`--plain`、`--complete`、`--list-commands`
 - **无旁路脚本**：不需要修改 AutoRun / 注册表 / PowerShell profile
@@ -25,7 +26,7 @@ Clink 通过注入 `cmd.exe` 并替换输入行来提供 Readline 体验；PwshC
 
 ### 构建
 
-需要 MinGW-w64 g++（C++17）或兼容的 Visual Studio 工具链。仓库自带 `build.ps1`（使用 g++）：
+需要 MinGW-w64 g++（C++17）或兼容的 Visual Studio 工具链。色彩配置窗口依赖项目根目录的 `imgui/`（Dear ImGui，已作为 submodule 引入；克隆时请使用 `--recursive`，或运行 `git submodule update --init --recursive`）。仓库自带 `build.ps1`（使用 g++）：
 
 ```powershell
 cd D:\agentWork\pwshclink
@@ -37,12 +38,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
 ```text
 build\pwshclink.exe
 build\pwshclink-server.ps1
+build\pwshclink-color.exe
 ```
 
 ### 启动
 
 ```powershell
 .\build\pwshclink.exe
+```
+
+色彩配置窗口：
+
+```powershell
+.\build\pwshclink-color.exe
 ```
 
 会自动优先寻找 `pwsh.exe`（PowerShell 7+），找不到时退回 `powershell.exe`（Windows PowerShell 5.1）。
@@ -63,6 +71,15 @@ build\pwshclink-server.ps1
 # 列出所有可用于补全的命令名
 .\build\pwshclink.exe --list-commands
 ```
+
+## 色彩配置
+
+- 默认配置：`%APPDATA%\PwshClink\colors.ini`
+- 也可用 `--colors <file>` 指定；环境变量 `PWSHCLINK_COLORS` 同样有效
+- **Preset 1** 是当前默认的 Clink 亮色方案；选择 **Custom** 或编辑任一颜色后会自动切换到自定义
+- 窗口里提供每种语法角色的取色器，底部实时预览 `git commit "init0"`、`dsh --version` 和 `npm view ...`
+- 点击 **Save** 后重启 `pwshclink.exe` 生效；**Reload** 重新读取文件，**Reset Preset 1** 恢复默认
+- 控制台程序启动时读取同一份配置；支持 VT 时使用 24-bit 真彩色
 
 ## 交互按键
 
@@ -146,6 +163,8 @@ pwshclink\
 │  ├─ main.cpp           CLI、交互循环
 │  ├─ editor.cpp/.h     行编辑、历史导航、自动建议、补全、反向搜索
 │  ├─ syntax.cpp/.h     输入词法着色
+│  ├─ colors.cpp/.h     色彩方案、预设与 INI 读写
+│  ├─ color_gui.cpp     Dear ImGui 色彩配置窗口
 │  ├─ shell.cpp/.h      PowerShell 子进程 + 协议
 │  ├─ completion.cpp/.h 命令/路径补全
 │  ├─ history.cpp/.h    历史文件
@@ -158,6 +177,8 @@ pwshclink\
 ├─ build.ps1
 ├─ build.cmd
 ├─ run.cmd
+├─ run-color.cmd
+├─ imgui\               Dear ImGui git submodule
 └─ LICENSE
 ```
 

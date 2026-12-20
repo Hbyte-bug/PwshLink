@@ -3,6 +3,7 @@
 #include <vector>
 #include <windows.h>
 #include "history.h"
+#include "colors.h"
 
 struct EditResult {
     std::wstring text;
@@ -19,6 +20,7 @@ public:
     void setCommands(const std::vector<std::wstring>& commands) { commands_ = commands; }
     void setAutosuggest(bool on) { autosuggest_ = on; }
     void setColor(bool on) { color_ = on; }
+    void setColors(const ColorScheme& colors) { colors_ = colors; }
 
 private:
     struct Key {
@@ -33,6 +35,7 @@ private:
     void enableVt();
     void writeText(const std::wstring& text, WORD attr = 7);
     void writeRaw(const std::wstring& text);
+    void writeColored(const std::wstring& text, const Color& color, WORD fallbackAttr);
     COORD drawPrompt(const std::wstring& cwd, bool continuation);
     void render();
     void refreshSuggestion();
@@ -63,6 +66,7 @@ private:
     bool raw_ = false;
     bool vtEnabled_ = false;
     History& history_;
+    ColorScheme colors_;
     std::vector<std::wstring> commands_;
     std::wstring currentCwd_;
     HANDLE hIn_ = nullptr;
