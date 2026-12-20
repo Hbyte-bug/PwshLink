@@ -67,8 +67,12 @@ int wmain(int argc, wchar_t** argv) {
         std::string u = std::string(wi.begin(), wi.end());
         DWORD wr = 0;
         WriteFile(inWrite, u.data(), (DWORD)u.size(), &wr, nullptr);
+        Sleep(1200);
+        const char* ex = "exit\r";
+        WriteFile(inWrite, ex, (DWORD)strlen(ex), &wr, nullptr);
     }
-    WaitForSingleObject(pi.hProcess, 12000);
+    WaitForSingleObject(pi.hProcess, 8000);
+    if (WaitForSingleObject(pi.hProcess, 0) == WAIT_TIMEOUT) TerminateProcess(pi.hProcess, 1);
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
     CloseHandle(inWrite);

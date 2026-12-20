@@ -1,5 +1,6 @@
 #include "editor.h"
 #include "completion.h"
+#include "syntax.h"
 #include "util.h"
 #include <algorithm>
 #include <cwctype>
@@ -108,9 +109,11 @@ void Editor::render() {
     FillConsoleOutputCharacterW(hOut_, L' ', cells, start, &written);
     FillConsoleOutputAttribute(hOut_, ATTR_DEFAULT, cells, start, &written);
     SetConsoleCursorPosition(hOut_, start);
-    writeText(line_, ATTR_DEFAULT | FOREGROUND_INTENSITY);
-    if (!suggestion_.empty()) writeText(suggestion_, FOREGROUND_BLUE | FOREGROUND_INTENSITY);
-    int w = promptWidth_ + displayWidth(line_.substr(0, cursor_));
+    for (const auto& segment : highlightSyntax(line_, color_)) {
+        writeText(segment.text, segment.attr);
+    }
+    if (!suggestion_.empty()) writeText(suggestion_, FOREGROUND_INTENSITY);
+    int w = displayWidth(line_.substr(0, cursor_));
     int col = start.X + w;
     int row = start.Y + col / width;
     col %= width;

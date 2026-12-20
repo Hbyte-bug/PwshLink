@@ -16,6 +16,7 @@ Clink 通过注入 `cmd.exe` 并替换输入行来提供 Readline 体验；PwshC
 - **常见编辑键**：Home/End、Ctrl+A/E、Ctrl+←/→、Ctrl+W、Ctrl+U/K、Backspace/Delete
 - **多行输入**：`Shift+Enter` 继续下一行，`Enter` 执行
 - **彩色提示符**：`PS <cwd>>`
+- **输入语法着色**：命令/普通词蓝色、字符串绿色、变量洋红、参数/运算符黄色、注释灰色、数字红色；`--no-color` 可关闭
 - **内建元命令**：`:help`、`:history`、`:commands`、`:clear`、`:clear-history`、`:exit`
 - **非交互模式**：`--exec`、`--plain`、`--complete`、`--list-commands`
 - **无旁路脚本**：不需要修改 AutoRun / 注册表 / PowerShell profile
@@ -113,7 +114,7 @@ PowerShell 侧由 `scripts/pwshclink-server.ps1` 负责：
 - **不是注入式**：没有 DLL 注入，不能增强已经打开的 `cmd.exe`；启动的是独立的 `pwshclink.exe`。
 - **不运行 PowerShell profile**：宿主使用 `-NoProfile`，这样启动快且不会被 profile 输出污染；需要时可执行 `Import-Module` / 手动加载。
 - **无 Lua 脚本**：Clink 的 Lua API / 颜色脚本 / 自定义匹配器未实现。
-- **无语法高亮**：输入行不支持按命令上下文着色。
+- **语法着色是词法级**：按命令/参数/字符串/变量/注释/数字做输入着色，但不是完整 PowerShell AST 解析；here-string、复杂子表达式和跨行脚本的着色有限。
 - **参数补全**：目前补全命令名和路径，不解析 `Get-ChildItem -<Tab>` 的参数名。
 - **交互式全屏程序受限**：子进程的 stdin 是协议管道，`vim` / `less` / 交互式 `Read-Host` 这类程序不能正常工作；普通命令、管道、脚本和大多数 cmdlet 可以。
 - **输出是格式化文本**：通过 `Out-String` 转发，不是原生交互式对象流；颜色/表格按文本输出。
@@ -144,6 +145,7 @@ pwshclink\
 ├─ src\                 C++ 源码
 │  ├─ main.cpp           CLI、交互循环
 │  ├─ editor.cpp/.h     行编辑、历史导航、自动建议、补全、反向搜索
+│  ├─ syntax.cpp/.h     输入词法着色
 │  ├─ shell.cpp/.h      PowerShell 子进程 + 协议
 │  ├─ completion.cpp/.h 命令/路径补全
 │  ├─ history.cpp/.h    历史文件
